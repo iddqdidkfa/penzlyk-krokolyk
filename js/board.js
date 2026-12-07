@@ -137,7 +137,7 @@ export function createBoard(root, area) {
 // Маленька картинка зразка.
 export function miniature(width, height, colors) {
   const rects = colors
-    .map((color, i) => `<rect x="${(i % width) + 0.04}" y="${Math.floor(i / width) + 0.04}" width=".92" height=".92" rx=".18" fill="${hexOf(color) ?? '#fff8e7'}"/>`)
+    .map((color, i) => `<rect x="${(i % width) + 0.04}" y="${Math.floor(i / width) + 0.04}" width=".92" height=".92" rx=".18" fill="${hexOf(color) ?? '#fff8e7'}"${color === 'white' ? ' stroke="#8a5228" stroke-width=".1"' : ''}/>`)
     .join('');
   return `<svg viewBox="-.15 -.15 ${width + 0.3} ${height + 0.3}" aria-hidden="true">
     <rect x="-.15" y="-.15" width="${width + 0.3}" height="${height + 0.3}" rx=".25" fill="#8a5228"/>${rects}</svg>`;

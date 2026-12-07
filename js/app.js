@@ -2,6 +2,7 @@ import { COLORS, compare, countStars, execute, initialState, run } from './engin
 import { LEVELS } from './levels.js';
 import { RABBIT, blockIcon, blockTitle } from './art.js';
 import { createBoard, miniature } from './board.js';
+import { decodeTask, encodeTask } from './task.js';
 import { createEditor } from './editor.js';
 import { joke } from './jokes.js';
 import { play, setSound } from './sound.js';
@@ -14,7 +15,21 @@ const $$ = (selector) => document.querySelectorAll(selector);
 const SPEEDS = { slow: 560, fast: 190 };
 const IDLE_DELAY = 35000;
 
-// level — поточний рівень або null у вільній майстерні.
+// Завдання з посилання ?task=… поводиться як окремий рівень без зірок.
+const taskParam = new URLSearchParams(location.search).get('task');
+const decoded = taskParam === null ? null : decodeTask(taskParam);
+const sharedTask = decoded && {
+  id: 'task',
+  custom: true,
+  title: 'Завдання з посилання',
+  width: decoded.width,
+  height: decoded.height,
+  target: decoded.cells,
+  hint: 'Тобі надіслали малюнок! Повтори його. Кнопка «Привид» покаже його прямо на полотні.',
+  key: `task:${encodeTask(decoded)}`,
+};
+
+// level — поточний рівень, завдання з посилання або null у вільній майстерні.
 let level = null;
 let size = { width: 6, height: 6 };
 let key = 'free';
@@ -147,20 +162,27 @@ function runStep() {
 }
 
 function win() {
-  const stars = countStars(editor.program.length, level.par);
-  data.stars[level.id] = Math.max(data.stars[level.id] ?? 0, stars);
-  save();
+  const stars = level.custom ? null : countStars(editor.program.length, level.par);
+  if (stars) {
+    data.stars[level.id] = Math.max(data.stars[level.id] ?? 0, stars);
+    save();
+  }
   board.cheer();
   play('win');
   const text = joke('win');
   say(text);
 
-  $('#win-stars').innerHTML = starsMarkup(stars);
-  $('#win-stars').setAttribute('aria-label', `Зірок: ${stars} з 3`);
-  $('#win-text').textContent = stars === 3
-    ? `${text} Блоків: ${editor.program.length} — економно!`
-    : `${text} Блоків: ${editor.program.length}. Три зірки — якщо вкластися в ${level.par}.`;
-  $('#btn-next').textContent = level.id < LEVELS.length ? 'Далі ▶' : '🏆 До карти';
+  $('#win-stars').hidden = !stars;
+  if (stars) {
+    $('#win-stars').innerHTML = starsMarkup(stars);
+    $('#win-stars').setAttribute('aria-label', `Зірок: ${stars} з 3`);
+  }
+  const count = `${text} Блоків: ${editor.program.length}`;
+  if (!stars) $('#win-text').textContent = `${count}.`;
+  else if (stars === 3) $('#win-text').textContent = `${count} — економно!`;
+  else $('#win-text').textContent = `${count}. Три зірки — якщо вкластися в ${level.par}.`;
+  if (level.custom) $('#btn-next').textContent = '🗺️ До пригод';
+  else $('#btn-next').textContent = level.id < LEVELS.length ? 'Далі ▶' : '🏆 До карти';
 
   const solved = level.id;
   setTimeout(() => {
@@ -210,11 +232,12 @@ function showLevels() {
 
 function openGame(newLevel) {
   level = newLevel;
-  key = level ? `level-${level.id}` : 'free';
+  key = level ? level.key ?? `level-${level.id}` : 'free';
   size = level ? { width: level.width, height: level.height } : { ...data.free };
   showScreen('game');
-  $('#game-title').textContent = level ? `${level.id}. ${level.title}` : 'Вільна майстерня';
-  $('#btn-back').href = level ? '#levels' : '#menu';
+  if (!level) $('#game-title').textContent = 'Вільна майстерня';
+  else $('#game-title').textContent = level.custom ? level.title : `${level.id}. ${level.title}`;
+  $('#btn-back').href = level && !level.custom ? '#levels' : '#menu';
   $('#level-tools').hidden = !level;
   $('#free-tools').hidden = Boolean(level);
 
@@ -244,12 +267,16 @@ function route() {
   const [, name, arg] = /^#([a-z]*)\/?(\d*)$/.exec(location.hash) ?? [];
   if (name === 'levels') showLevels();
   else if (name === 'free') openGame(null);
+  else if (name === 'task' && sharedTask) openGame(sharedTask);
   else if (name === 'level') {
     const found = LEVELS[Number(arg) - 1];
     if (found && isOpen(found.id)) openGame(found);
     else location.replace('#levels');
   } else {
-    $('#menu-joke').textContent = joke('menu');
+    $('#menu-joke').textContent = taskParam !== null && !sharedTask
+      ? 'Ой! Посилання на завдання пошкоджене — мабуть, хтось його погриз. Попроси надіслати ще раз.'
+      : joke('menu');
+    $('#btn-task').hidden = !sharedTask;
     showScreen('menu');
   }
 }
@@ -310,7 +337,7 @@ $('#dialog-win').addEventListener('close', (event) => {
   const choice = event.target.returnValue;
   if (choice === 'route') return;
   if (choice === 'next') {
-    location.hash = level.id < LEVELS.length ? `#level/${level.id + 1}` : '#levels';
+    location.hash = !level.custom && level.id < LEVELS.length ? `#level/${level.id + 1}` : '#levels';
   } else {
     stop();
     refreshButtons();
@@ -431,6 +458,8 @@ function registerServiceWorker() {
 window.addEventListener('hashchange', route);
 showSound();
 showSpeed();
+// Перехід за посиланням із завданням веде одразу до нього.
+if (sharedTask && !location.hash) history.replaceState(null, '', '#task');
 route();
 if (!data.seenHelp) showHelp();
 registerServiceWorker();
