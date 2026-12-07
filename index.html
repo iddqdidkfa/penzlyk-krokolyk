@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Пензлик-Кроколик</title>
+  <meta name="description" content="Гра, що вчить складати алгоритми: кролик-художник малює за твоїми командами.">
+  <meta name="theme-color" content="#7a4a26">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Кроколик">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/logo.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <noscript>Щоб кролик міг малювати, увімкни JavaScript.</noscript>
+
+  <main id="screen-menu" class="screen menu" hidden>
+    <button type="button" class="btn round sound-toggle menu-sound"></button>
+    <img class="menu-logo" src="icons/logo.svg" alt="Логотип: кролик-художник" width="180" height="180">
+    <h1 class="title"><span>Пензлик-</span><span>Кроколик</span></h1>
+    <p class="bubble menu-joke" id="menu-joke"></p>
+    <nav class="menu-buttons">
+      <a class="btn big green" href="#levels">🗺️ Пригоди</a>
+      <a class="btn big blue" href="#free">🎨 Вільна майстерня</a>
+      <button type="button" class="btn big yellow" id="btn-help">❓ Як грати</button>
+    </nav>
+  </main>
+
+  <main id="screen-levels" class="screen levels" hidden>
+    <header class="bar">
+      <a class="btn round" href="#menu" aria-label="До меню">🏠</a>
+      <h2>Карта пригод</h2>
+      <span class="chip" id="total-stars"></span>
+    </header>
+    <ol class="level-grid" id="level-grid"></ol>
+  </main>
+
+  <main id="screen-game" class="screen game" hidden>
+    <header class="bar">
+      <a class="btn round" id="btn-back" href="#menu" aria-label="Назад">⬅️</a>
+      <h2 id="game-title"></h2>
+      <button type="button" class="btn round" id="btn-game-help" aria-label="Як грати">❓</button>
+      <button type="button" class="btn round sound-toggle"></button>
+    </header>
+
+    <section class="stage">
+      <div class="speech">
+        <div class="speech-face" id="speech-face"></div>
+        <p class="bubble" id="speech" aria-live="polite"></p>
+      </div>
+
+      <div class="tools" id="level-tools">
+        <figure class="sample">
+          <div class="mini" id="sample"></div>
+          <figcaption>Зразок</figcaption>
+        </figure>
+        <button type="button" class="btn small" id="btn-ghost" aria-pressed="false">👻 Привид</button>
+      </div>
+
+      <div class="tools" id="free-tools">
+        <div class="stepper" data-size="width">
+          <span>Ширина</span>
+          <button type="button" class="btn round small" data-delta="-1" aria-label="Вужче">−</button>
+          <output></output>
+          <button type="button" class="btn round small" data-delta="1" aria-label="Ширше">+</button>
+        </div>
+        <div class="stepper" data-size="height">
+          <span>Висота</span>
+          <button type="button" class="btn round small" data-delta="-1" aria-label="Нижче">−</button>
+          <output></output>
+          <button type="button" class="btn round small" data-delta="1" aria-label="Вище">+</button>
+        </div>
+      </div>
+
+      <div class="board-area" id="board-area">
+        <div class="board" id="board"></div>
+      </div>
+    </section>
+
+    <section class="workbench">
+      <div class="program-head">
+        <strong>Мій алгоритм <span class="chip" id="block-count">0</span></strong>
+        <button type="button" class="btn round small" id="btn-undo" aria-label="Скасувати">↩️</button>
+        <button type="button" class="btn round small" id="btn-clear" aria-label="Очистити все">🧹</button>
+      </div>
+
+      <div class="program-wrap">
+        <ol class="program" id="program" aria-label="Блоки алгоритму"></ol>
+        <div class="block-tools" id="block-tools" hidden>
+          <button type="button" class="btn small" data-action="left">◀ Раніше</button>
+          <button type="button" class="btn small red" data-action="delete">🗑️ Прибрати</button>
+          <button type="button" class="btn small" data-action="right">Пізніше ▶</button>
+        </div>
+        <div class="trash" id="trash" hidden>🗑️ Кинь сюди, щоб прибрати</div>
+      </div>
+
+      <div class="palette" id="palette">
+        <div class="moves" id="moves"></div>
+        <div class="colors" id="colors"></div>
+      </div>
+
+      <div class="controls">
+        <button type="button" class="btn green" id="btn-run">▶ Запуск</button>
+        <button type="button" class="btn" id="btn-step">👣 По кроку</button>
+        <button type="button" class="btn" id="btn-speed"></button>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="dialog-help" class="dialog">
+    <h2>Як грати</h2>
+    <p>Кролик завжди стартує в лівому верхньому куті й дивиться праворуч. Склади йому алгоритм і натисни <b>«Запуск»</b>.</p>
+    <ul class="help-list" id="help-list"></ul>
+    <p>Торкнись блока, щоб прибрати його або пересунути. Блок можна й перетягнути (на телефоні — спершу трохи потримай). Нові блоки стають після вибраного.</p>
+    <p class="keys">На комп’ютері: <kbd>1</kbd> крок, <kbd>2</kbd> поворот, <kbd>3</kbd> стрибок, <kbd>←</kbd><kbd>→</kbd> вибір блока (з <kbd>Shift</kbd> — пересунути), <kbd>Delete</kbd> прибрати, <kbd>Ctrl</kbd>+<kbd>Z</kbd> скасувати, <kbd>Enter</kbd> запуск.</p>
+    <form method="dialog"><button class="btn big green">Зрозуміло!</button></form>
+  </dialog>
+
+  <dialog id="dialog-win" class="dialog win">
+    <div class="win-rabbit" id="win-rabbit"></div>
+    <h2>Шедевр!</h2>
+    <p class="stars" id="win-stars"></p>
+    <p id="win-text"></p>
+    <form method="dialog" class="row">
+      <button class="btn" value="stay">🔁 Ще раз</button>
+      <button class="btn green" value="next" id="btn-next">Далі ▶</button>
+    </form>
+  </dialog>
+
+  <dialog id="dialog-confirm" class="dialog">
+    <h2>Прибрати всі блоки?</h2>
+    <p>Кролик так старався їх запам’ятати…</p>
+    <form method="dialog" class="row">
+      <button class="btn" value="no">Залишити</button>
+      <button class="btn red" value="yes">Прибрати</button>
+    </form>
+  </dialog>
+
+  <div class="update" id="update" hidden>
+    <span>Кролик приніс нову версію гри!</span>
+    <button type="button" class="btn small green" id="btn-update">Оновити</button>
+  </div>
+
+  <canvas id="confetti" aria-hidden="true"></canvas>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
