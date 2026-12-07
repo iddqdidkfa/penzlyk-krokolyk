@@ -1,6 +1,6 @@
 // Офлайн-кеш. Після будь-якої зміни файлів збільшуйте VERSION.
 const PREFIX = 'penzlyk-krokolyk-';
-const VERSION = `${PREFIX}v5`;
+const VERSION = `${PREFIX}v6`;
 
 const FILES = [
   './',
@@ -19,10 +19,10 @@ const FILES = [
   'js/sound.js',
   'js/storage.js',
   'icons/logo.svg',
-  'icons/icon-192.png',
-  'icons/icon-512.png',
-  'icons/icon-maskable-512.png',
-  'icons/apple-touch-icon.png',
+  'icons/icon-192-v2.png',
+  'icons/icon-512-v2.png',
+  'icons/icon-maskable-512-v2.png',
+  'icons/apple-touch-icon-v2.png',
 ];
 
 self.addEventListener('install', (event) => {

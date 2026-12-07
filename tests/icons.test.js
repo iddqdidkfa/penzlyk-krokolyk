@@ -42,10 +42,10 @@ function readPng(name) {
 const near = (actual, expected) => actual.every((v, i) => Math.abs(v - expected[i]) <= 24);
 
 for (const [name, size, scale] of [
-  ['icon-192.png', 192, 1],
-  ['icon-512.png', 512, 1],
-  ['icon-maskable-512.png', 512, 0.8],
-  ['apple-touch-icon.png', 180, 1],
+  ['icon-192-v2.png', 192, 1],
+  ['icon-512-v2.png', 512, 1],
+  ['icon-maskable-512-v2.png', 512, 0.8],
+  ['apple-touch-icon-v2.png', 180, 1],
 ]) {
   test(`${name} містить увесь логотип`, () => {
     const png = readPng(name);
