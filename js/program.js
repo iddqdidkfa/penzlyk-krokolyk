@@ -1,6 +1,6 @@
 // Операції зі списком блоків. Усі функції повертають новий масив.
 
-export const MAX_BLOCKS = 400;
+export const MAX_BLOCKS = 576; // клітинки найбільшого полотна (12×12) × 4
 const HISTORY_LIMIT = 100;
 
 export function insertAt(list, index, item) {

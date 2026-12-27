@@ -25,6 +25,7 @@
       <a class="btn big yellow" id="btn-task" href="#task" hidden>📨 Завдання з посилання</a>
       <a class="btn big green" href="#levels">🗺️ Пригоди</a>
       <a class="btn big blue" href="#free">🎨 Вільна майстерня</a>
+      <a class="btn big" href="#create">✏️ Створити завдання</a>
       <button type="button" class="btn big yellow" id="btn-help">❓ Як грати</button>
     </nav>
   </main>
@@ -41,26 +42,20 @@
   <main id="screen-game" class="screen game" hidden>
     <header class="bar">
       <a class="btn round" id="btn-back" href="#menu" aria-label="Назад">⬅️</a>
-      <h2 id="game-title"></h2>
+      <h2 id="game-title" title="Показати підказку ще раз"></h2>
+      <button type="button" class="btn round" id="btn-sample" aria-label="Показати зразок на полотні" aria-pressed="false">👁️</button>
+      <button type="button" class="btn round" id="btn-size" aria-label="Розмір полотна" aria-expanded="false">📐</button>
       <button type="button" class="btn round" id="btn-game-help" aria-label="Як грати">❓</button>
       <button type="button" class="btn round sound-toggle"></button>
     </header>
 
     <section class="stage">
-      <div class="speech">
+      <div class="speech" id="speech-box" hidden>
         <div class="speech-face" id="speech-face"></div>
         <p class="bubble" id="speech" aria-live="polite"></p>
       </div>
 
-      <div class="tools" id="level-tools">
-        <figure class="sample">
-          <div class="mini" id="sample"></div>
-          <figcaption>Зразок</figcaption>
-        </figure>
-        <button type="button" class="btn small" id="btn-ghost" aria-pressed="false">👻 Привид</button>
-      </div>
-
-      <div class="tools" id="free-tools">
+      <div class="tools popover" id="free-tools" hidden>
         <div class="stepper" data-size="width">
           <span>Ширина</span>
           <button type="button" class="btn round small" data-delta="-1" aria-label="Вужче">−</button>
@@ -81,14 +76,9 @@
     </section>
 
     <section class="workbench">
-      <div class="program-head">
-        <strong>Мій алгоритм <span class="chip" id="block-count">0</span></strong>
-        <button type="button" class="btn round small" id="btn-undo" aria-label="Скасувати">↩️</button>
-        <button type="button" class="btn round small" id="btn-clear" aria-label="Очистити все">🧹</button>
-      </div>
-
       <div class="program-wrap">
         <ol class="program" id="program" aria-label="Блоки алгоритму"></ol>
+        <span class="chip count" id="block-count" title="Блоків в алгоритмі">0</span>
         <div class="block-tools" id="block-tools" hidden>
           <button type="button" class="btn small" data-action="left">◀ Раніше</button>
           <button type="button" class="btn small red" data-action="delete">🗑️ Прибрати</button>
@@ -104,9 +94,64 @@
 
       <div class="controls">
         <button type="button" class="btn green" id="btn-run">▶ Запуск</button>
-        <button type="button" class="btn" id="btn-step">👣 По кроку</button>
+        <button type="button" class="btn" id="btn-step" aria-label="По кроку" title="По кроку">👣</button>
         <button type="button" class="btn" id="btn-speed"></button>
+        <button type="button" class="btn edit" id="btn-undo" aria-label="Скасувати" title="Скасувати">↩️</button>
+        <button type="button" class="btn edit" id="btn-clear" aria-label="Очистити все" title="Очистити все">🧹</button>
       </div>
+    </section>
+  </main>
+
+  <main id="screen-create" class="screen create" hidden>
+    <header class="bar">
+      <a class="btn round" href="#menu" aria-label="До меню">🏠</a>
+      <h2>Нове завдання</h2>
+      <button type="button" class="btn round" id="create-clear" aria-label="Стерти малюнок" title="Стерти малюнок">🧹</button>
+    </header>
+
+    <section class="create-stage">
+      <div class="tools">
+      <div class="stepper" data-size="width">
+        <span>Ширина</span>
+        <button type="button" class="btn round small" data-delta="-1" aria-label="Вужче">−</button>
+        <output id="create-width"></output>
+        <button type="button" class="btn round small" data-delta="1" aria-label="Ширше">+</button>
+      </div>
+      <div class="stepper" data-size="height">
+        <span>Висота</span>
+        <button type="button" class="btn round small" data-delta="-1" aria-label="Нижче">−</button>
+        <output id="create-height"></output>
+        <button type="button" class="btn round small" data-delta="1" aria-label="Вище">+</button>
+      </div>
+      </div>
+      <div class="board-area" id="create-area">
+        <div class="board painter" id="create-board"></div>
+      </div>
+    </section>
+
+    <section class="workbench">
+      <div class="create-colors" id="create-colors"></div>
+
+      <div class="limit" id="create-runs-box">
+        <strong>Запусків</strong>
+        <button type="button" class="btn round small" data-delta="-1" aria-label="Менше запусків">−</button>
+        <output id="create-runs"></output>
+        <button type="button" class="btn round small" data-delta="1" aria-label="Більше запусків">+</button>
+      </div>
+
+      <div class="limit">
+        <label for="create-blocks"><strong>Блоків</strong></label>
+        <input type="range" id="create-blocks" step="1">
+        <output id="create-blocks-value"></output>
+        <small id="create-range" aria-live="polite"></small>
+      </div>
+
+      <div class="create-actions">
+        <button type="button" class="btn green" id="create-share">📨 Поділитися</button>
+        <button type="button" class="btn" id="create-try">▶ Спробувати</button>
+      </div>
+      <input type="text" class="create-link" id="create-link" readonly hidden aria-label="Посилання на завдання">
+      <p class="create-status" id="create-status" role="status"></p>
     </section>
   </main>
 
@@ -116,6 +161,7 @@
     <ul class="help-list" id="help-list"></ul>
     <p>Торкнись блока, щоб прибрати його або пересунути. Блок можна й перетягнути (на телефоні — спершу трохи потримай). Нові блоки стають після вибраного.</p>
     <p class="keys">На комп’ютері: <kbd>1</kbd> крок, <kbd>2</kbd> поворот, <kbd>3</kbd> стрибок, <kbd>←</kbd><kbd>→</kbd> вибір блока (з <kbd>Shift</kbd> — пересунути), <kbd>Delete</kbd> прибрати, <kbd>Ctrl</kbd>+<kbd>Z</kbd> скасувати, <kbd>Enter</kbd> запуск.</p>
+    <p>👁️ показує зразок прямо на полотні. 👣 виконує алгоритм по одному кроку. Торкнись назви зверху, щоб кролик повторив підказку.</p>
     <form method="dialog"><button class="btn big green">Зрозуміло!</button></form>
   </dialog>
 

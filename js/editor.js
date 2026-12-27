@@ -10,6 +10,7 @@ export function createEditor({ list, tools, trash, onChange, onSelect }) {
   let selected = null;
   let locked = false;
   let drag = null;
+  let limit = MAX_BLOCKS;
 
   const blocks = () => list.children;
 
@@ -58,7 +59,7 @@ export function createEditor({ list, tools, trash, onChange, onSelect }) {
 
   // Новий блок стає після вибраного, інакше — в кінець.
   function add(command) {
-    if (locked || history.value.length >= MAX_BLOCKS) return false;
+    if (locked || history.value.length >= limit) return false;
     const index = selected === null ? history.value.length : selected + 1;
     commit(insertAt(history.value, index, command), selected === null ? null : index);
     reveal(index);
@@ -231,14 +232,18 @@ export function createEditor({ list, tools, trash, onChange, onSelect }) {
     get program() {
       return history.value;
     },
+    get full() {
+      return history.value.length >= limit;
+    },
     get selected() {
       return selected;
     },
     get canUndo() {
       return history.canUndo;
     },
-    load(program) {
+    load(program, maxBlocks = MAX_BLOCKS) {
       endDrag(false);
+      limit = maxBlocks;
       history.reset(program);
       selected = null;
       render();

@@ -122,16 +122,17 @@ export function createBoard(root, area) {
     ], 900);
   }
 
-  // Напівпрозорий «привид» зразка поверх полотна.
-  function ghost(target) {
+  // Показує зразок на самому полотні замість намальованого.
+  function preview(target) {
+    root.classList.toggle('preview', Boolean(target));
     cells.forEach((cell, i) => {
       const color = target?.[i];
-      cell.classList.toggle('ghost', Boolean(color));
-      if (color) cell.style.setProperty('--ghost', hexOf(color));
+      cell.classList.toggle('sample', Boolean(color));
+      if (color) cell.style.setProperty('--sample', hexOf(color));
     });
   }
 
-  return { setup, reset, show, cheer, ghost };
+  return { setup, reset, show, cheer, preview };
 }
 
 // Маленька картинка зразка.

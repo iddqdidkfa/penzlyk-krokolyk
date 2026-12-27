@@ -4,6 +4,7 @@ import { RABBIT, blockIcon, blockTitle } from './art.js';
 import { createBoard, miniature } from './board.js';
 import { decodeTask, encodeTask } from './task.js';
 import { createEditor } from './editor.js';
+import { createCreator } from './creator.js';
 import { joke } from './jokes.js';
 import { play, setSound } from './sound.js';
 import { confetti } from './confetti.js';
@@ -21,11 +22,13 @@ const decoded = taskParam === null ? null : decodeTask(taskParam);
 const sharedTask = decoded && {
   id: 'task',
   custom: true,
-  title: 'Завдання з посилання',
+  title: 'Завдання',
   width: decoded.width,
   height: decoded.height,
   target: decoded.cells,
-  hint: 'Тобі надіслали малюнок! Повтори його. Кнопка «Привид» покаже його прямо на полотні.',
+  maxRuns: decoded.maxRuns,
+  maxBlocks: decoded.maxBlocks,
+  hint: 'Повтори малюнок! 👁️ ховає й показує зразок.',
   key: `task:${encodeTask(decoded)}`,
 };
 
@@ -35,8 +38,11 @@ let size = { width: 6, height: 6 };
 let key = 'free';
 let playback = null; // { frames, errorIndex, next, timer }
 let idleTimer;
+let hideTimer;
+let lastMessage = ['', ''];
 
 const board = createBoard($('#board'), $('#board-area'));
+const creator = createCreator();
 const editor = createEditor({
   list: $('#program'),
   tools: $('#block-tools'),
@@ -50,16 +56,62 @@ const editor = createEditor({
 
 // ───── Репліки ─────
 
+// Репліка спливає поверх сцени й зникає сама, щоб не забирати місце в полотна.
 function say(text, mood = '') {
+  lastMessage = [text, mood];
   const bubble = $('#speech');
   bubble.textContent = text;
   bubble.className = `bubble ${mood}`;
+  $('#speech-box').hidden = false;
   void bubble.offsetWidth;
   bubble.classList.add('pop');
+  clearTimeout(hideTimer);
+  hideTimer = setTimeout(hush, Math.min(10000, 3000 + text.length * 50));
   clearTimeout(idleTimer);
   idleTimer = setTimeout(() => {
     if (!playback && !$('#screen-game').hidden) say(joke('idle'));
   }, IDLE_DELAY);
+}
+
+function hush() {
+  clearTimeout(hideTimer);
+  $('#speech-box').hidden = true;
+}
+
+// ───── Зразок і розмір полотна ─────
+
+function showSample(on) {
+  board.preview(on && level ? level.target : null);
+  $('#btn-sample').setAttribute('aria-pressed', String(on));
+}
+
+function showSizes(on) {
+  $('#free-tools').hidden = !on;
+  $('#btn-size').setAttribute('aria-expanded', String(on));
+}
+
+// ───── Обмеження завдання ─────
+
+// Скільки запусків лишилося; Infinity, якщо обмеження немає.
+function runsLeft() {
+  if (!level?.maxRuns) return Infinity;
+  return Math.max(0, level.maxRuns - (Number(data.runs[level.key]) || 0));
+}
+
+function useRun() {
+  if (!level?.maxRuns) return;
+  data.runs[level.key] = (Number(data.runs[level.key]) || 0) + 1;
+  save();
+}
+
+const NO_RUNS = 'Запуски скінчилися! Кролик пішов обідати. Попроси нове посилання.';
+const lastRunNote = () => (runsLeft() ? '' : ' Це був останній запуск.');
+
+function limitsHint() {
+  const rules = [];
+  if (level.maxRuns) rules.push(`запусків — ${level.maxRuns} (👣 теж запуск)`);
+  if (level.maxBlocks) rules.push(`блоків — не більше ${level.maxBlocks}`);
+  return rules.length ? ` Умови: ${rules.join(', ')}.` : '';
 }
 
 // ───── Виконання алгоритму ─────
@@ -67,13 +119,18 @@ function say(text, mood = '') {
 function refreshButtons() {
   const running = Boolean(playback?.auto);
   $('#screen-game').classList.toggle('running', running);
-  $('#btn-run').textContent = running ? '⏹ Стоп' : '▶ Запуск';
+  const runLabel = level?.maxRuns ? `▶ Запуск (${runsLeft()})` : '▶ Запуск';
+  $('#btn-run').textContent = running ? '⏹ Стоп' : runLabel;
   $('#btn-run').classList.toggle('red', running);
   $('#btn-run').classList.toggle('green', !running);
-  $('#btn-step').disabled = running;
+  const noRuns = runsLeft() === 0;
+  $('#btn-run').disabled = noRuns && !running;
+  // Почате покрокове виконання можна довести до кінця.
+  $('#btn-step').disabled = running || (noRuns && !playback);
   $('#btn-undo').disabled = !editor.canUndo;
   $('#btn-clear').disabled = !editor.program.length;
-  $('#block-count').textContent = editor.program.length;
+  const count = editor.program.length;
+  $('#block-count').textContent = level?.maxBlocks ? `${count} / ${level.maxBlocks}` : count;
 }
 
 // Скасовує виконання та повертає полотно до первинного вигляду.
@@ -91,6 +148,15 @@ function prepare(auto) {
     say(joke('empty'));
     return false;
   }
+  if (runsLeft() === 0) {
+    say(NO_RUNS, 'oops');
+    return false;
+  }
+  useRun();
+  // Під час виконання нічого не повинно затуляти полотно.
+  showSample(false);
+  showSizes(false);
+  hush();
   playback = { ...run(editor.program, size.width, size.height), next: 0, auto };
   return true;
 }
@@ -121,7 +187,7 @@ function finish(ok) {
   refreshButtons();
 
   if (!ok) {
-    say(`${joke('bump')} (блок №${errorIndex + 1})`, 'oops');
+    say(`${joke('bump')} (блок №${errorIndex + 1})${lastRunNote()}`, 'oops');
     return;
   }
   if (!level) {
@@ -135,7 +201,7 @@ function finish(ok) {
   if (result.match) win();
   else {
     play('miss');
-    say(joke(result.wrong ? 'wrong' : result.extra ? 'extra' : 'miss'), 'oops');
+    say(joke(result.wrong ? 'wrong' : result.extra ? 'extra' : 'miss') + lastRunNote(), 'oops');
   }
 }
 
@@ -149,15 +215,12 @@ function runAll() {
   if (!prepare(true)) return;
   editor.lock(true);
   refreshButtons();
-  say(joke('running'));
   playback.timer = setTimeout(advance, 250);
 }
 
 function runStep() {
   if (playback?.auto) return;
-  const started = Boolean(playback);
-  if (!started && !prepare(false)) return;
-  if (!started) say('Крок за кроком. Тисни «По кроку» далі!');
+  if (!playback && !prepare(false)) return;
   advance();
 }
 
@@ -235,24 +298,26 @@ function openGame(newLevel) {
   key = level ? level.key ?? `level-${level.id}` : 'free';
   size = level ? { width: level.width, height: level.height } : { ...data.free };
   showScreen('game');
-  if (!level) $('#game-title').textContent = 'Вільна майстерня';
+  if (!level) $('#game-title').textContent = 'Майстерня';
   else $('#game-title').textContent = level.custom ? level.title : `${level.id}. ${level.title}`;
   $('#btn-back').href = level && !level.custom ? '#levels' : '#menu';
-  $('#level-tools').hidden = !level;
-  $('#free-tools').hidden = Boolean(level);
+  $('#btn-sample').hidden = !level;
+  $('#btn-size').hidden = Boolean(level);
+  showSizes(false);
 
   stop();
-  editor.load(loadProgram(key));
+  editor.load(loadProgram(key), level?.maxBlocks);
   setupBoard();
-  if (level) $('#sample').innerHTML = miniature(level.width, level.height, level.target);
+  // Спершу показуємо, що треба намалювати.
+  showSample(Boolean(level));
   refreshButtons();
-  say(level ? level.hint : joke('free'));
+  if (!level) say(joke('free'));
+  else if (runsLeft() === 0) say(NO_RUNS, 'oops');
+  else say(level.hint + limitsHint());
 }
 
 function setupBoard() {
   board.setup(size.width, size.height);
-  board.ghost(level && data.ghost ? level.target : null);
-  $('#btn-ghost').setAttribute('aria-pressed', String(data.ghost));
   $$('.stepper').forEach((stepper) => {
     const value = size[stepper.dataset.size];
     stepper.querySelector('output').textContent = value;
@@ -266,6 +331,10 @@ function route() {
   stop();
   const [, name, arg] = /^#([a-z]*)\/?(\d*)$/.exec(location.hash) ?? [];
   if (name === 'levels') showLevels();
+  else if (name === 'create') {
+    showScreen('create');
+    creator.open();
+  }
   else if (name === 'free') openGame(null);
   else if (name === 'task' && sharedTask) openGame(sharedTask);
   else if (name === 'level') {
@@ -284,8 +353,15 @@ function route() {
 // ───── Палітра та кнопки ─────
 
 function addCommand(command) {
-  if (playback) stop();
-  if (editor.add(command)) play('add');
+  if (playback?.auto) return;
+  // Зайве натискання не повинно обривати покрокове виконання й марнувати запуск.
+  const full = editor.full;
+  if (!full) stop();
+  if (!full && editor.add(command)) {
+    hush();
+    play('add');
+  }
+  else if (level?.maxBlocks) say(`Більше не можна: ліміт — ${level.maxBlocks} блоків. Шукай коротший шлях!`, 'oops');
   else say('Ого, скільки блоків! Моя пам’ять не гумова.', 'oops');
 }
 
@@ -345,7 +421,10 @@ $('#dialog-win').addEventListener('close', (event) => {
 });
 
 function showSpeed() {
-  $('#btn-speed').textContent = data.fast ? '🐇 Швидко' : '🐢 Поволі';
+  const button = $('#btn-speed');
+  button.textContent = data.fast ? '🐇' : '🐢';
+  button.title = data.fast ? 'Швидко' : 'Поволі';
+  button.setAttribute('aria-label', `Швидкість: ${button.title.toLowerCase()}`);
 }
 $('#btn-speed').addEventListener('click', () => {
   data.fast = !data.fast;
@@ -353,12 +432,22 @@ $('#btn-speed').addEventListener('click', () => {
   showSpeed();
 });
 
-$('#btn-ghost').addEventListener('click', () => {
-  data.ghost = !data.ghost;
-  save();
-  board.ghost(data.ghost ? level.target : null);
-  $('#btn-ghost').setAttribute('aria-pressed', String(data.ghost));
+$('#btn-sample').addEventListener('click', () => {
+  const on = $('#btn-sample').getAttribute('aria-pressed') !== 'true';
+  if (on) {
+    stop();
+    refreshButtons();
+    hush();
+  }
+  showSample(on);
 });
+$('#btn-size').addEventListener('click', () => {
+  hush();
+  showSizes($('#free-tools').hidden);
+});
+$('#speech-box').addEventListener('click', hush);
+$('#board-area').addEventListener('click', hush);
+$('#game-title').addEventListener('click', () => say(...lastMessage));
 
 $('#free-tools').addEventListener('click', (event) => {
   const button = event.target.closest('[data-delta]');
@@ -398,7 +487,7 @@ $('#btn-game-help').addEventListener('click', showHelp);
 
 // Миша не забирає фокус на кнопки палітри, щоб Enter запускав алгоритм.
 $('.workbench').addEventListener('mousedown', (event) => {
-  if (event.target.closest('#palette button, #block-tools button, .program-head button')) event.preventDefault();
+  if (event.target.closest('#palette button, #block-tools button, .controls .edit')) event.preventDefault();
 });
 
 document.addEventListener('keydown', (event) => {

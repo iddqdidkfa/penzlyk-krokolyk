@@ -1,6 +1,6 @@
 // Офлайн-кеш. Після будь-якої зміни файлів збільшуйте VERSION.
 const PREFIX = 'penzlyk-krokolyk-';
-const VERSION = `${PREFIX}v7`;
+const VERSION = `${PREFIX}v11`;
 
 const FILES = [
   './',
@@ -11,11 +11,14 @@ const FILES = [
   'js/art.js',
   'js/board.js',
   'js/confetti.js',
+  'js/creator.js',
   'js/editor.js',
   'js/engine.js',
   'js/jokes.js',
   'js/levels.js',
   'js/program.js',
+  'js/solver.js',
+  'js/solver-worker.js',
   'js/sound.js',
   'js/storage.js',
   'js/task.js',

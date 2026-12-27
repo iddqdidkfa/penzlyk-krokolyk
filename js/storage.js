@@ -18,10 +18,11 @@ function read() {
   return {
     stars: object(raw.stars),
     programs: object(raw.programs),
+    runs: object(raw.runs), // використані запуски в завданнях з обмеженням
+    draft: object(raw.draft), // чернетка на сторінці створення завдань
     free: { width: clamp(raw.free?.width, 6), height: clamp(raw.free?.height, 6) },
     sound: raw.sound !== false,
     fast: raw.fast === true,
-    ghost: raw.ghost === true,
     seenHelp: raw.seenHelp === true,
   };
 }
