@@ -104,7 +104,7 @@ function useRun() {
   save();
 }
 
-const NO_RUNS = 'Запуски скінчилися! Кролик пішов обідати. Попроси нове посилання.';
+const NO_RUNS = 'Запуски скінчилися! Кролик пішов обідати. Натисни «Спочатку».';
 const lastRunNote = () => (runsLeft() ? '' : ' Це був останній запуск.');
 
 function limitsHint() {
@@ -119,12 +119,12 @@ function limitsHint() {
 function refreshButtons() {
   const running = Boolean(playback?.auto);
   $('#screen-game').classList.toggle('running', running);
-  const runLabel = level?.maxRuns ? `▶ Запуск (${runsLeft()})` : '▶ Запуск';
+  const noRuns = runsLeft() === 0;
+  // Коли запуски скінчилися, та сама кнопка пропонує почати завдання заново.
+  const runLabel = noRuns ? '🔄 Спочатку' : level?.maxRuns ? `▶ Запуск (${runsLeft()})` : '▶ Запуск';
   $('#btn-run').textContent = running ? '⏹ Стоп' : runLabel;
   $('#btn-run').classList.toggle('red', running);
   $('#btn-run').classList.toggle('green', !running);
-  const noRuns = runsLeft() === 0;
-  $('#btn-run').disabled = noRuns && !running;
   // Почате покрокове виконання можна довести до кінця.
   $('#btn-step').disabled = running || (noRuns && !playback);
   $('#btn-undo').disabled = !editor.canUndo;
@@ -210,6 +210,12 @@ function runAll() {
     stop();
     refreshButtons();
     say('Стоп-машина! Полотно знову чисте.');
+    return;
+  }
+  if (runsLeft() === 0) {
+    const dialog = $('#dialog-restart');
+    dialog.returnValue = '';
+    dialog.showModal();
     return;
   }
   if (!prepare(true)) return;
@@ -406,6 +412,17 @@ $('#btn-clear').addEventListener('click', () => {
 });
 $('#dialog-confirm').addEventListener('close', (event) => {
   if (event.target.returnValue === 'yes') editor.clear();
+});
+
+// Запуски повертаються лише разом із порожнім алгоритмом.
+function restartTask() {
+  delete data.runs[level.key];
+  saveProgram(level.key, []);
+  save();
+  openGame(level);
+}
+$('#dialog-restart').addEventListener('close', (event) => {
+  if (event.target.returnValue === 'yes') restartTask();
 });
 
 $('#dialog-win').addEventListener('close', (event) => {

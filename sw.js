@@ -1,6 +1,6 @@
 // Офлайн-кеш. Після будь-якої зміни файлів збільшуйте VERSION.
 const PREFIX = 'penzlyk-krokolyk-';
-const VERSION = `${PREFIX}v11`;
+const VERSION = `${PREFIX}v12`;
 
 const FILES = [
   './',
