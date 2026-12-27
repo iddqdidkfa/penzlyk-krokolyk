@@ -8,7 +8,7 @@
   --planks:
     repeating-linear-gradient(90deg, transparent 0 118px, rgba(61, 38, 23, .45) 118px 121px, rgba(255, 255, 255, .15) 121px 123px),
     repeating-linear-gradient(2deg, rgba(255, 255, 255, .06) 0 3px, transparent 3px 11px, rgba(61, 38, 23, .08) 11px 13px, transparent 13px 23px);
-  color-scheme: light;
+  color-scheme: only light; /* телефон не повинен сам «затемнювати» фарби */
 }
 
 * { box-sizing: border-box; }
