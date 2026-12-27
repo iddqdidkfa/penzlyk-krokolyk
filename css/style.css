@@ -24,6 +24,7 @@ body {
   font-family: ui-rounded, "SF Pro Rounded", "Nunito", "Comic Sans MS", "Segoe UI", system-ui, sans-serif;
   color: var(--ink);
   background: var(--noise), var(--planks), linear-gradient(#c98b50, #a4652f);
+  background-color: var(--wood-dark); /* з нього Safari бере колір своїх панелей */
   -webkit-tap-highlight-color: transparent;
   -webkit-user-select: none;
   user-select: none;
